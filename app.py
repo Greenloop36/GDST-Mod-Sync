@@ -364,7 +364,7 @@ class App:
                         os.path.dirname(sys.executable)
                     )
 
-                    print(os.path.dirname(sys.executable))
+                    print(os.path.dirname(sys.executable), sys.executable)
 
                 update_thread = threading.Thread(target=run)
                 update_thread.start()
