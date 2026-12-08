@@ -3,12 +3,12 @@
     Software Updater
     @gl36
 
-    20/06/2025
+    2026-12-08
 """
 
 ## Imports
 import tkinter as tk
-from tkinter import ttk, filedialog
+from tkinter import ttk
 
 import logging
 import traceback
@@ -17,6 +17,7 @@ import requests
 import sys
 import os
 import threading
+import concurrent.futures
 
 import zipfile
 import tempfile
@@ -229,54 +230,87 @@ class Updater:
 
         return True, None
     
-    def get_repository_file_content(self, path: str) -> Result:
+    def get_repository_file_content(self, path: str, initial_dir: str = "src/") -> Result:
         try:
-            response = requests.get(f'https://raw.githubusercontent.com/{self.author}/{self.repository}/refs/heads/main/{path}')
+            response = requests.get(f'https://raw.githubusercontent.com/{self.author}/{self.repository}/refs/heads/main/{initial_dir}{path}')
             response.raise_for_status()
         except Exception as e:
             return False, format_error(e, f'Failed to get file {path}! ')
         else:
             return True, response.text
+
+    def get_latest_project_information(self) -> dict:
+            success, result = self.get_repository_file_content("internal/data/project.yaml")
+
+            if not success:
+                raise Exception(result)
+    
+            return yaml.safe_load_all(result)
         
     def is_update_available(self, current_version: str) -> Result:
-        success, result = self.get_repository_file_content("internal/data/VERSION")
+        try:
+            project_file: dict = self.get_latest_project_information()
+        except Exception:
+            return False, current_version
 
-        if not success:
-            # The request failed, so assume there isnt
-            logging.warning(f"Failed to check for updates: {result}")
-            return False, None
+        latest_version: str = project_file['repository']['distribution']['current_version']
+
+        if latest_version == current_version:
+            # 
+            return False, latest_version
         else:
-            result = result.replace("\n", "")
+            # An update is available
+            return True, latest_version
 
-            if result == current_version:
-                # 
-                return False, result
+    def update_binary(self, binary_name: str, version: str, application_path: str, Tk: tk) -> Result:
+        def update(interface: UpdaterInterface):
+            nonlocal binary_name
+            nonlocal version
+            nonlocal application_path
+            nonlocal Tk
+
+            try:
+                retrieve_binary = requests.get(
+                    f'https://github.com/{self.author}/{self.repository}/releases/download/{version}/{binary_name}',
+                    stream=True
+                )
+
+                retrieve_binary.raise_for_status()
+
+                total_size: int = int(retrieve_binary.headers.get('content-length'), 0)
+                block_size: int = 1024
+                progress: int = 0
+
+                with open(application_path, "wb") as file:
+                    for data in retrieve_binary.iter_content(block_size):
+                        file.write(data)
+                        progress += len(data)
+                        interface.set_progress(max=total_size, current=progress)
+            except requests.HTTPError as e:
+                return False, f'HTTP {retrieve_binary.status_code}: {retrieve_binary.reason}'
+            except PermissionError:
+                return False, 'Failed to write to file.'
+            except OSError as e:
+                return False, f'OSError: {e}'
             else:
-                # An update is available
-                return True, result
+                if total_size != progress:
+                    return False, "Failed to download file."
+                else:
+                    return True, ""
 
-    def update_binary(self, binary_name: str, version: str, binary_path: str) -> Result:
-        try:
-            retrieve_binary = requests.get(
-                f'https://github.com/{self.author}/{self.repository}/releases/download/{version}/{binary_name}'
-            )
+        interface = UpdaterInterface(
+            'Software Update',
+            'downloading update',
+            Tk
+        )
+        
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            future = executor.submit(update)
+            while future.running():
+                interface.poll()
 
-            retrieve_binary.raise_for_status()
-        except requests.HTTPError as e:
-            if retrieve_binary.status_code == 404:
-                return False, "Could not find the specified binary."
+            interface.destroy()
+            return future.result()
 
-            return False, f"HTTP {retrieve_binary.status_code} ({retrieve_binary.reason})"
-        except Exception as e:
-            return False, "Unknown error"
 
-        print(retrieve_binary.content.__class__.__name__)
 
-        try:
-            with open(binary_path, "wb") as file:
-                file.write(retrieve_binary.content)
-                # print(retrieve_binary.raw)
-        except Exception as e:
-            return False, "Failed to write to file."
-
-        return True, None
