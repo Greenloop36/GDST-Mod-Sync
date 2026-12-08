@@ -358,7 +358,7 @@ class App:
                 )
 
                 if update_success:
-                    subprocess.Popen([installer_path, '/SP-', '/silent', '/noicons', '/nocancel', f'/dir="{os.path.dirname(sys.executable)}"'])
+                    subprocess.Popen([installer_path, '/SP-', '/silent', '/noicons', '/nocancel'])
                     sys.exit()
                     return
                 else:
