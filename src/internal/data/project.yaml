@@ -3,8 +3,12 @@ repository: {
   owner: Greenloop36,
   name: GDST-Mod-Sync,
 
-  update: {
-    target_binary_name: GDST-Mod-Sync.exe
+  distribution: {
+    current_version: 0.2.0,
+    binaries: {
+      updater: "windows_installer.exe",
+      app: "PCP-Craft_Mod_Sync.exe"
+    }
   }
 }
 
@@ -13,3 +17,4 @@ project_information: {
   name: PCP-Craft Server Mods Synchroniser,
   app_id: com.gl36.gdst-mod-sync,
 }
+

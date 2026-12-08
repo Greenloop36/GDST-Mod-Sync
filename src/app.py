@@ -19,7 +19,7 @@ import os
 import requests
 import webbrowser
 import yaml
-import threading
+import subprocess
 
 from tkinter import filedialog
 
@@ -98,7 +98,7 @@ class App:
         self.FileSystem = file_system.FileSystem(__file__)
         self.config: dict = self.FileSystem.read_resource("internal/data/config.yaml", "yaml")
         self.project: project_types.Project = self.FileSystem.read_resource("internal/data/project.yaml", "yaml")
-        self.project_version: str = self.FileSystem.read_resource("internal/data/VERSION")
+        self.project_version: str = self.project['repository']['distribution']['current_version']
         self.default_settings: dict[str, any] = self.FileSystem.read_resource("internal/data/default_settings.json", "json")
 
         self.ui = Interface(self.project["project_information"]["name"])
@@ -343,42 +343,22 @@ class App:
         if choice == "OK":
             if file_system.is_running_as_exe():
                 ## Update .exe file
-                s, newest_project_file = self.updater.get_repository_file_content("internal/data/project.yaml")
+                try:
+                    latest_project_file = self.updater.get_latest_project_information()
+                except Exception as e:
+                    return dialogs.Messagebox.show_error("Failed to get the latest project information.", "Error")
 
-                if not s:
-                    return dialogs.Messagebox.show_error("Failed to retrieve the latest information. Please try again.", "Error")
+                installer_path: str = os.path.join(os.path.dirname(sys.executable), "installer.exe")
 
-                newest_project_file: dict = yaml.safe_load(newest_project_file)
-
-                loading_ui = updater.UpdaterInterface("Software Update", "performing software update...", self.ui.root)
-                loading_ui.set_progress(-1)
-
-                update_success = update_result = None
-
-                def run():
-                    nonlocal update_success, update_result
-
-                    update_success, update_result = self.updater.update_binary(
-                        newest_project_file['repository']['update']['target_binary_name'],
-                        new_version,
-                        os.path.dirname(sys.executable)
-                    )
-
-                    print(os.path.dirname(sys.executable), sys.executable)
-
-                update_thread = threading.Thread(target=run)
-                update_thread.start()
-
-                while update_thread.is_alive():
-                    loading_ui.poll()
-
-                try: update_thread.join()
-                except: pass
-
-                loading_ui.destroy()
+                update_success, update_result = self.updater.update_binary(
+                    latest_project_file['repository']['distribution']['binaries']['updater'],
+                    latest_project_file['repository']['distribution']['current_version'],
+                    installer_path,
+                    self.ui.root
+                )
 
                 if update_success:
-                    dialogs.Messagebox.show_info("Update complete. Please restart the software.", "Software Update")
+                    subprocess.Popen([installer_path, '/SP- /silent /noicons /nocancel'])
                     sys.exit()
                     return
                 else:
