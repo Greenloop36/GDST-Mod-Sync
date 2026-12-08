@@ -245,7 +245,7 @@ class Updater:
             if not success:
                 raise Exception(result)
     
-            return yaml.safe_load_all(result)
+            return yaml.safe_load(result)
         
     def is_update_available(self, current_version: str) -> Result:
         try:
