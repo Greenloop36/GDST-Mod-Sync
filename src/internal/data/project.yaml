@@ -3,10 +3,6 @@ repository: {
   owner: Greenloop36,
   name: GDST-Mod-Sync,
 
-  update: {
-    target_binary_name: GDST-Mod-Sync.exe
-  },
-
   distribution: {
     current_version: 0.2.0,
     binaries: {
