@@ -305,7 +305,7 @@ class Updater:
         )
         
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            future = executor.submit(update)
+            future = executor.submit(update, interface)
             while future.running():
                 interface.poll()
 
