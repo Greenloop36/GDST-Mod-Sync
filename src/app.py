@@ -98,7 +98,7 @@ class App:
         self.FileSystem = file_system.FileSystem(__file__)
         self.config: dict = self.FileSystem.read_resource("internal/data/config.yaml", "yaml")
         self.project: project_types.Project = self.FileSystem.read_resource("internal/data/project.yaml", "yaml")
-        self.project_version: str = self.project.distribution.current_version
+        self.project_version: str = self.project['distribution']['current_version']
         self.default_settings: dict[str, any] = self.FileSystem.read_resource("internal/data/default_settings.json", "json")
 
         self.ui = Interface(self.project["project_information"]["name"])
