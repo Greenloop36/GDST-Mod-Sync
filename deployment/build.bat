@@ -16,4 +16,4 @@ pyinstaller ^
     --icon %icon% ^
     --add-data "../src/internal/data;internal/data" ^
     --hidden-import=appdirs ^
-    %app%x
+    %app%

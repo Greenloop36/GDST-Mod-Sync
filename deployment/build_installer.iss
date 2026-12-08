@@ -7,7 +7,7 @@
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
 AppId={{E87546F7-8018-4309-8051-314C711BD5BE}
 AppName=PCP-Craft Mods Synchroniser
-AppVersion=0.1.0
+AppVersion=0.2.0
 ;AppVerName={cm:NameAndVersion,PCP-Craft Mods Synchroniser,0.1.0}
 AppPublisher=Greenloop36
 AppPublisherURL=https://github.com/Greenloop36/GDST-Mod-Sync
