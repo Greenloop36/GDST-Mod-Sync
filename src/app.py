@@ -90,9 +90,6 @@ class Interface:
         self.root = ttk.Window(title=window_title, themename="darkly")
         self.root.resizable(False, False)
 
-        if 'updated' in sys.argv:
-            dialogs.Messagebox.show_info("Software update complete.", "Software Update")
-
 class App:
     def __init__(self):
         # Project Properties
@@ -388,6 +385,9 @@ class App:
 if __name__ == "__main__":
     instance = App()
     instance.ui.root.update()
+
+    if 'updated' in sys.argv:
+        dialogs.Messagebox.show_info(f"Software update complete.\nYou are now running version {instance.project_version} of {instance.project['project_information']['name']}.", "Software Update")
 
     instance.ui.root.mainloop()
     instance.quit()
