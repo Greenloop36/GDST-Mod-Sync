@@ -11,7 +11,8 @@ call ../.venv/Scripts/activate.bat
 REM command
 pyinstaller ^
     --windowed ^
-    --onefile ^
+    --onedir ^
+    --noupx ^
     --name %name% ^
     --icon %icon% ^
     --add-data "../src/internal/data;internal/data" ^

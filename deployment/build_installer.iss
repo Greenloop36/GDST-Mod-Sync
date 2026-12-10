@@ -39,14 +39,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "dist\PCP-Craft_Mod_Sync.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Source: "dist\PCP-Craft_Mod_Sync.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\PCP-Craft_Mod_Sync\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files.
 
 [Icons]
-Name: "{autoprograms}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_Mod_Sync.exe"
-Name: "{autodesktop}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Tasks: desktopicon
+Name: "{autoprograms}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Parameters: "updated"; Flags: nowait skipifnotsilent
-Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Description: "{cm:LaunchProgram,PCP-Craft Mods Synchroniser}"; Flags: nowait postinstall skipifsilent
-
+; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Parameters: "updated"; Flags: nowait skipifnotsilent
+; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Description: "{cm:LaunchProgram,PCP-Craft Mods Synchroniser}"; Flags: nowait postinstall skipifsilent
+[Run]
+Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Parameters: "updated"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent
+Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Description: "{cm:LaunchProgram,PCP-Craft Mods Synchroniser}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
