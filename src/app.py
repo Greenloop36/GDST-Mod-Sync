@@ -359,7 +359,7 @@ class App:
 
                 if update_success:
                     subprocess.Popen([installer_path, '/SP-', '/silent', '/noicons', '/nocancel', '/RESTARTAPPLICATIONS'])
-                    sys.exit()
+                    self.quit()
                     return
                 else:
                     return dialogs.Messagebox.show_error(f"Update failed: {update_result}\n\nPlease try again, or download the update manually if this issue persists.", "Software Update")
