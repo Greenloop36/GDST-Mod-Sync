@@ -383,9 +383,11 @@ class App:
 
 # Runtime
 if __name__ == "__main__":
+    instance = App()
+    instance.ui.root.update()
+    
     if 'updated' in sys.argv:
         dialogs.Messagebox.show_info("Software update complete.", "Software Update")
 
-    instance = App()
     instance.ui.root.mainloop()
     instance.quit()
