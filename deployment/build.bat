@@ -15,11 +15,18 @@ pyinstaller ^
     --onedir ^
     --noupx ^
     --clean ^
+    --noconfirm ^
     --name %name% ^
     --icon %icon% ^
     --add-data "../src/internal/data;internal/data" ^
     --hidden-import=appdirs ^
     %app%
+
+if errorlevel 1 (
+    echo PyInstaller build failed.
+    pause
+    exit /b 1
+)
 
 REM build installer
 iscc "build_installer.iss"
