@@ -358,7 +358,7 @@ class App:
                 )
 
                 if update_success:
-                    subprocess.Popen([installer_path, '/SP-', '/silent', '/noicons', '/nocancel'])
+                    subprocess.Popen([installer_path, '/SP-', '/silent', '/noicons', '/nocancel', '/RESTARTAPPLICATIONS'])
                     sys.exit()
                     return
                 else:
@@ -383,6 +383,9 @@ class App:
 
 # Runtime
 if __name__ == "__main__":
+    if 'updated' in sys.argv:
+        dialogs.Messagebox.show_info("Software update complete.", "Software Update")
+
     instance = App()
     instance.ui.root.mainloop()
     instance.quit()

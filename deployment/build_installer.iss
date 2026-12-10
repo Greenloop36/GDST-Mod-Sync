@@ -47,5 +47,6 @@ Name: "{autoprograms}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_M
 Name: "{autodesktop}\PCP-Craft Mods Synchroniser"; Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Tasks: desktopicon
 
 [Run]
+Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Parameters: "updated"; Flags: nowait skipifnotsilent
 Filename: "{app}\PCP-Craft_Mod_Sync.exe"; Description: "{cm:LaunchProgram,PCP-Craft Mods Synchroniser}"; Flags: nowait postinstall skipifsilent
 
