@@ -17,3 +17,6 @@ pyinstaller ^
     --add-data "../src/internal/data;internal/data" ^
     --hidden-import=appdirs ^
     %app%
+
+REM build installer
+iscc "build_installer.iss"
