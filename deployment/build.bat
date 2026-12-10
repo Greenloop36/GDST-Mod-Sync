@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0"
 
 REM configuration
 set icon="./config/icon.png"
@@ -13,6 +14,7 @@ pyinstaller ^
     --windowed ^
     --onedir ^
     --noupx ^
+    --clean ^
     --name %name% ^
     --icon %icon% ^
     --add-data "../src/internal/data;internal/data" ^
