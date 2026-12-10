@@ -23,11 +23,11 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Uncomment the following line to use a 64-bit installer.
 ;SetupArchitecture=x64
 DisableProgramGroupPage=yes
-LicenseFile=C:\Users\Ewan\Documents\Work\Code\Remote-Repositories\GDST-Mod-Sync\LICENSE
+LicenseFile=..\LICENSE
 ; Remove the following line to run in administrative install mode (install for all users).
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputDir=C:\Users\Ewan\Documents\Work\Code\Remote-Repositories\GDST-Mod-Sync\deployment\dist
+OutputDir=dist
 OutputBaseFilename=windows_installer
 SolidCompression=yes
 WizardStyle=classic
@@ -39,7 +39,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "C:\Users\Ewan\Documents\Work\Code\Remote-Repositories\GDST-Mod-Sync\deployment\dist\PCP-Craft_Mod_Sync.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\PCP-Craft_Mod_Sync.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files.
 
 [Icons]
