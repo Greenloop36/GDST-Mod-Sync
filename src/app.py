@@ -364,14 +364,7 @@ class App:
                 else:
                     return dialogs.Messagebox.show_error(f"Update failed: {update_result}\n\nPlease try again, or download the update manually if this issue persists.", "Software Update")
             else:
-                ## Update this build
-                success, result = self.updater.update()
-
-                if success:
-                    dialogs.Messagebox.show_info("Update successful. The software will now exit.", "Software Update")
-                    self.quit()
-                else:
-                    return dialogs.Messagebox.show_warning(f"Update failed. Try again later.\n\n{result}", "Software Update")
+                return dialogs.Messagebox.show_error(f"Please re-build from the Repository.", "Software Update")
     
     def information(self):
         dialogs.Messagebox.show_info(
