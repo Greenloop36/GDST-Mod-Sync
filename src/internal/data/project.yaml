@@ -4,7 +4,7 @@ repository: {
   name: GDST-Mod-Sync,
 
   distribution: {
-    current_version: 0.2.0,
+    current_version: 0.2.1,
     binaries: {
       updater: "windows_installer.exe",
       app: "PCP-Craft_Mod_Sync.exe"
