@@ -9,6 +9,9 @@
 ## Imports
 import tkinter as tk
 from tkinter import ttk
+import ttkbootstrap
+
+from time import time
 
 import logging
 import traceback
@@ -60,9 +63,12 @@ class UpdaterInterface:
             self.root = tk.Toplevel(self.ui_master)
 
         self.root.title(title)
+        self.root.resizable(0,0)
+        self.root.attributes(toolwindow=1)
+        # self.root.transient(1)
         
         # Create UI
-        self.container = ttk.Frame(self.root, padding=10)
+        self.container = ttk.Frame(self.root, padding=40)
         self.container.grid()
 
         self.label_title = ttk.Label(self.container, text=self.update_name, anchor="w")
@@ -71,8 +77,8 @@ class UpdaterInterface:
         self.label_status = ttk.Label(self.container, text="preparing...", anchor="w")
         self.label_status.pack(expand=True, fill="x")
 
-        self.progress_bar = ttk.Progressbar(self.container, length=300)
-        self.progress_bar.pack(fill="x", expand=True, pady=(20, 0))
+        self.progress_bar = ttkbootstrap.Progressbar(self.container, length=600, bootstyle="info striped")
+        self.progress_bar.pack(fill="x", expand=True, pady=(40, 0))
     
     def set_status(self, text: str = ""):
         self._text_status = text
@@ -270,6 +276,9 @@ class Updater:
             nonlocal Tk
 
             try:
+                interface.set_progress(current=-1)
+                interface.set_status("Preparing software update...")
+
                 retrieve_binary = requests.get(
                     f'https://github.com/{self.author}/{self.repository}/releases/download/{version}/{binary_name}',
                     stream=True
@@ -280,12 +289,19 @@ class Updater:
                 total_size: int = int(retrieve_binary.headers.get('content-length'), 0)
                 block_size: int = 1024
                 progress: int = 0
+                last_update: float = 0
+
+                interface.set_progress(max=1, current=0)
+                interface.set_status("Downloading software update package...")
 
                 with open(application_path, "wb") as file:
                     for data in retrieve_binary.iter_content(block_size):
                         file.write(data)
                         progress += len(data)
-                        interface.set_progress(max=total_size, current=progress)
+
+                        if (time() - last_update) > .1:
+                            interface.set_progress(current=progress / total_size)
+                            last_update = time()
             except requests.HTTPError as e:
                 return False, f'HTTP {retrieve_binary.status_code}: {retrieve_binary.reason}'
             except PermissionError:
@@ -300,7 +316,7 @@ class Updater:
 
         interface = UpdaterInterface(
             'Software Update',
-            'downloading update',
+            'Software Update',
             Tk
         )
         
