@@ -1,101 +1,22 @@
-"""
+# Application Class
 
-    Application Root
-    @gl36
+from ..lib import file_system, project_types
+from ..runtime import ui, updater
 
-    20/06/2025
+from .interface import *
 
-"""
-
-# Imports
-import sys
-sys.dont_write_bytecode = True
-
-from internal.lib import file_system, project_types
-from internal.runtime import updater
-from internal.runtime import ui
-
-import os
 import requests
-import webbrowser
-import yaml
 import subprocess
+import sys
 
-from tkinter import filedialog
-
-import ttkbootstrap as ttk
-import ttkbootstrap.dialogs as dialogs
-from ttkbootstrap.constants import *
-
-def void() -> None:
-    pass
-
-# Project
-class UiHeader:
-    def __init__(self, master: ttk.Window, title: str, pad: int, description: str):
-        self.frame = ttk.Frame(master)
-        self.frame.grid(sticky="w", row=1)
-
-        self.label_title = ttk.Label(self.frame, text=title, font={"family": "Helvetica", "weight": "bold", "size": 17}, anchor="w")
-        self.label_title.grid(padx=(pad, 50), pady=(pad, 0), sticky="w")
-
-        if description:
-            self.label_description = ttk.Label(self.frame, text=description, anchor="w")
-            self.label_description.grid(padx=pad, pady=(0, pad), sticky="w")
-
-class PathBox:
-    def __init__(self, master: str, label: str, stringvar: ttk.StringVar, padding: int, help_text: str = None):
-        # Properties
-        self._str_var = stringvar
-        self._help_text = help_text
-
-        # Ui
-        self.frame = ttk.Frame(master)
-        self.frame.grid(sticky="w")
-
-        self.label = ttk.Label(self.frame, text=label, anchor="w")
-        self.label.grid(row=0, column=0, padx=padding, pady=padding, sticky="w")
-
-        self.entry = ttk.Entry(self.frame, textvariable=stringvar, width=50)
-        self.entry.grid(row=0, column=1, padx=(0, padding), sticky="w")
-
-        self.button_browse = ttk.Button(self.frame, text="Browse", bootstyle="secondary", command=self.browse)
-        self.button_browse.grid(row=0, column=2, padx=(0, padding), sticky="w")
-
-        if help_text:
-            self.button_help = ttk.Button(self.frame, text="?", bootstyle="secondary", command=self.help)
-            self.button_help.grid(row=0, column=3, padx=(0, padding), sticky="w")
-    
-    def help(self):
-        dialogs.Messagebox.show_info(
-            self._help_text,
-            "Information"
-        )
-    
-    def browse(self):
-        start_dir: str = self._str_var.get() or None
-        selection: str = filedialog.askdirectory(initialdir=start_dir)
-
-        if os.path.exists(selection):
-            self._str_var.set(selection)
-        
-        # print(f"{selection=}")
-
-class Interface:
-    def __init__(self, window_title: str):
-        # Properties
-        self.menus: dict[str, ttk.Menu] = {}
-
-        # Initialise Tk
-        self.root = ttk.Window(title=window_title, themename="darkly")
-        self.root.resizable(False, False)
+from .synchroniser import Synchroniser
 
 class App:
-    def __init__(self):
+    def __init__(self, cwd: str):
         # Project Properties
 
         ## Project Data
-        self.FileSystem = file_system.FileSystem(__file__)
+        self.FileSystem = file_system.FileSystem(cwd)
         self.config: dict = self.FileSystem.read_resource("internal/data/config.yaml", "yaml")
         self.project: project_types.Project = self.FileSystem.read_resource("internal/data/project.yaml", "yaml")
         self.project_version: str = self.project['repository']['distribution']['current_version']
@@ -117,6 +38,7 @@ class App:
         ## File
         self.menu_file = ttk.Menu(self.menubar)
         self.menu_file.add_command(label="Software Update", command=self.software_update)
+        self.menu_file.add_command(label="Reset mod definitions", command=self.reset_mod_defs)
         self.menu_file.add_separator()
         self.menu_file.add_command(label=f"Information...", command=self.information)
         self.menu_file.add_command(label="Quit", command=self.quit)
@@ -166,17 +88,19 @@ class App:
         self.container_main_buttons.grid(row=0, column=1, sticky="e", pady=15)
 
         ### button: Refresh
-        self.button_Refresh = ttk.Button(self.container_main_buttons, text="Verify local files", bootstyle="secondary", command=self.refresh)
-        self.button_Refresh.grid(sticky="e")
+        # self.button_Refresh = ttk.Button(self.container_main_buttons, text="Verify local files", bootstyle="secondary", command=self.refresh)
+        # self.button_Refresh.grid(sticky="e")
 
         ### button: Sync
-        self.button_sync = ttk.Button(self.container_main_buttons, text="Sync Mods", bootstyle="primary", command=self.sync)
+        self.button_sync = ttk.Button(self.container_main_buttons, text="Start Analysis", bootstyle="primary", command=self.sync)
         self.button_sync.grid(sticky="e", padx=15, row=0, column=1)
 
         self.ui.root.update()
 
         # Check for updates
-        can_update: bool = self.check_for_updates()
+        # can_update: bool = self.check_for_updates()
+        if 'NO_UPDATE_CHECK' in os.environ and not os.environ['NO_UPDATE_CHECK']:
+            self.check_for_updates()
 
         # if can_update:
         #     try:
@@ -187,6 +111,19 @@ class App:
         # Apply settings
         self.var_destination.set(self.settings.get_setting("destination_dir"))
 
+    def reset_mod_defs(self):
+        try:
+            destination: str = self.var_destination.get() or ""
+            if not os.path.exists(destination):
+                dialogs.Messagebox.show_error("No such file exists", "Error", alert=True)
+                return
+    
+            repository_name: str = self.config['sync_location']
+            Synchroniser(destination, repository_name).write_defs_file({})
+        except Exception:
+            return dialogs.Messagebox.show_error("Failed to delete the file. Please delete the file (mods.json) from your mods folder manually.")
+        else:
+            return dialogs.Messagebox.show_info("Mod definitions were reset successfully.")
     # 
     def check_for_updates(self) -> bool:
         # return True
@@ -223,15 +160,8 @@ class App:
             return
 
         repository_name: str = self.config['sync_location']
-        repository_name = repository_name.split("/")[1]
 
-        synchro = updater.Updater("Greenloop36", repository_name, destination, "Mods", "synchronising mods...", self.ui.root)
-        success, result = synchro.update()
-
-        if success:
-            dialogs.Messagebox.show_info(f"Synchronised successfully.", "Information", alert=True)
-        else:
-            dialogs.Messagebox.show_error(f"Sync failed!\n{result}", "Error", alert=True)
+        Synchroniser(destination, repository_name).main_logic()
 
     def refresh(self):
         # Variables
@@ -373,14 +303,3 @@ class App:
             ,
             "Information"
         )
-
-# Runtime
-if __name__ == "__main__":
-    instance = App()
-    instance.ui.root.update()
-
-    if 'updated' in sys.argv:
-        dialogs.Messagebox.show_info(f"Software update complete.\nYou are now running version {instance.project_version} of {instance.project['project_information']['name']}.", "Software Update")
-
-    instance.ui.root.mainloop()
-    instance.quit()

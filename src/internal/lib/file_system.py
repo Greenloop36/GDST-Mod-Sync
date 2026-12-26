@@ -59,6 +59,7 @@ class FileSystem:
     def get_resource(self, path: str, path_is_relative: bool = True) -> io.TextIOWrapper:
         if path_is_relative:
             path = self.get_path(path)
+            # path = os.path.abspath(path)
         
         if not os.path.exists(path):
             raise FileNotFoundError(f'Unknown path {path}')

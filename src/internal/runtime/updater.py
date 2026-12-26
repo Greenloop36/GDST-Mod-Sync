@@ -63,12 +63,15 @@ class UpdaterInterface:
             self.root = tk.Toplevel(self.ui_master)
 
         self.root.title(title)
-        self.root.resizable(0,0)
-        self.root.attributes(toolwindow=1)
+        self.root.resizable(False, False)
+        self.root.attributes("-topmost", True)
+        self.root.focus()
+        # self.root.attributes(toolwindow=1)
+
         # self.root.transient(1)
         
         # Create UI
-        self.container = ttk.Frame(self.root, padding=40)
+        self.container = ttk.Frame(self.root, padding=20)
         self.container.grid()
 
         self.label_title = ttk.Label(self.container, text=self.update_name, anchor="w")
@@ -77,8 +80,8 @@ class UpdaterInterface:
         self.label_status = ttk.Label(self.container, text="preparing...", anchor="w")
         self.label_status.pack(expand=True, fill="x")
 
-        self.progress_bar = ttkbootstrap.Progressbar(self.container, length=600, bootstyle="info striped")
-        self.progress_bar.pack(fill="x", expand=True, pady=(40, 0))
+        self.progress_bar = ttkbootstrap.Progressbar(self.container, length=350, bootstyle="info striped")
+        self.progress_bar.pack(fill="x", expand=True, pady=(20, 0))
     
     def set_status(self, text: str = ""):
         self._text_status = text
@@ -88,8 +91,10 @@ class UpdaterInterface:
             self.progress_bar.configure(mode="indeterminate")
             self.progress_bar.start(10)
         else:
-            self.progress_bar.stop()
-            self.progress_bar.configure(mode="determinate")
+            try:
+                self.progress_bar.stop()
+                self.progress_bar.configure(mode="determinate")
+            except Exception: pass
 
             if current != None:
                 self._progress_current = current
