@@ -105,6 +105,9 @@ def modrinth_get_version_url(mod: ModDefinition) -> str:
 
     return file['url'], file['filename']
 
+def debug_action(a: SyncAction):
+    print(f'{a.action} {a.mod.name} ({a.mod.version})')
+
 # Classes
 class Result:
     def __init__(self, success: bool = True, result: str | None = None):
@@ -277,7 +280,7 @@ class Synchroniser:
 
     def write_defs_file(self, d: dict):
         with open(self.defs_file_path, "w") as file:
-            file.write(json.dumps(d))
+            file.write(json.dumps(d, indent=4))
 
 
     # TODO: Cleanup function: files in the defs that are not in the directory should be removed
@@ -296,7 +299,7 @@ class Synchroniser:
         pw = ProgressWindow(description='Generating mod definitions. This will take a while.')
 
         # Returns 1 when no mods changed
-        def run(self: Synchroniser, pw: ProgressWindow):#
+        def run(self: Synchroniser, pw: ProgressWindow):
             nonlocal defs_file_path
             nonlocal total_mods, progress
             nonlocal defs
@@ -368,11 +371,19 @@ class Synchroniser:
 
             bar_total.update_label('Cleaning up...')
 
+            clean_defs = []
+
             for index, mod in enumerate(defs):
-                # print(os.path.join(self.path, mod['file_name']))
-                if not os.path.exists(os.path.join(self.path, mod['file_name'])):
+                if os.path.exists(os.path.join(self.path, mod['file_name'])):
+                    clean_defs.append(mod)
+                else:
                     print(f'Removing {mod['name']}')
-                    del defs[index]
+
+            # for file_name, mod in filename_lookup:
+            #     if not os.path.exists(os.path.join(self.path, file_name)):
+            #         print(f'Removing {mod['name']}')
+            #         del defs[index]
+                
 
             bar_total.update_label('Saving...')
             # bar.set_status("Saving...")
@@ -387,14 +398,14 @@ class Synchroniser:
 
                 if found: continue
 
-                defs.append(i)
+                clean_defs.append(i)
             
-            self.write_defs_file(defs)
+            self.write_defs_file(clean_defs)
 
             if total_mods == 0:
-                return 1, defs
+                return 1, clean_defs
             else:
-                return 0, defs
+                return 0, clean_defs
 
         # return run(self, pw)
         
@@ -479,6 +490,9 @@ class Synchroniser:
             ))
 
             actions_left: int = len(actions)
+
+            for a in actions:
+                debug_action(a)
 
             for a in actions:
                 bar_task.update_label(f'{a.action} {a.mod.name}')
