@@ -12,6 +12,7 @@ import tomllib
 import hashlib
 import time
 import base64
+import uuid
 import laptop_battery_status as lbs
 from typing import Literal
 
@@ -125,11 +126,24 @@ class ModParser:
         if os.path.exists(neoforge_path):
             result = self.parse_neoforge(neoforge_base_path)
         elif os.path.exists(fabric_path):
-            result = self.parse_fabric(fabric_path)
+            try:
+                result = self.parse_fabric(fabric_path)
+            except KeyError:
+                pass
+
+        if result == None:
+            print(f'warning: Failed to parse {self.base_path}')
+            result = ModDefinition(
+                name='UNKNOWN',
+                version='UNKNOWN',
+                internal_mod_id='!UNKNOWN:' + uuid.uuid1().hex,
+                mod_id=''
+            )
         
         with open(self.base_path, "rb") as file:
             result.sha1_hash = hashlib.file_digest(file, "sha1").hexdigest()
             result.sha512_hash = hashlib.file_digest(file, "sha512").hexdigest()
+            
 
         result.file_name = os.path.basename(self.base_path)
 
@@ -324,7 +338,11 @@ class Synchroniser:
                     except zipfile.BadZipFile:
                         continue
 
-                    parsed = ModParser(tempdir, mod).parse()
+                    try:
+                        parsed = ModParser(tempdir, mod).parse()
+                    except Exception as e:
+                        dialogs.show_error(f"Error whilst parsing file {mod}: {exception_to_string(e)}")
+                        raise e
 
 
                 # Get mod ID
