@@ -4,7 +4,7 @@ cd /d "%~dp0"
 REM configuration
 set icon="./config/icon.png"
 set name="PCP-Craft_Mod_Sync"
-set app="../src/app.py"
+set app="../src/main.py"
 
 REM setup
 call ../.venv/Scripts/activate.bat
