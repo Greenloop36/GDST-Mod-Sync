@@ -28,6 +28,8 @@ import shutil
 import io
 import yaml
 
+from .user_interface.progress_window import ProgressWindow, Bar
+
 ## Types
 type Result = tuple[bool, str | None]
 
@@ -274,16 +276,21 @@ class Updater:
             return True, latest_version
 
     def update_binary(self, binary_name: str, version: str, application_path: str, Tk: tk) -> Result:
-        def update(interface: UpdaterInterface):
+        pw = ProgressWindow(description="Software Update")
+        bar_main = pw.add_bar(Bar(
+            label='Preparing software update...',
+            order=1,
+            id='main',
+            mode='indeterminate'
+        ))
+
+        def update():
             nonlocal binary_name
             nonlocal version
             nonlocal application_path
-            nonlocal Tk
+            nonlocal Tk, pw, bar_main
 
             try:
-                interface.set_progress(current=-1)
-                interface.set_status("Preparing software update...")
-
                 retrieve_binary = requests.get(
                     f'https://github.com/{self.author}/{self.repository}/releases/download/{version}/{binary_name}',
                     stream=True
@@ -296,8 +303,8 @@ class Updater:
                 progress: int = 0
                 last_update: float = 0
 
-                interface.set_progress(max=1, current=0)
-                interface.set_status("Downloading software update package...")
+                bar_main.update_label("Downloading software update package...")
+                bar_main.update_progress(progress=0, max=1)
 
                 with open(application_path, "wb") as file:
                     for data in retrieve_binary.iter_content(block_size):
@@ -305,7 +312,7 @@ class Updater:
                         progress += len(data)
 
                         if (time() - last_update) > .1:
-                            interface.set_progress(current=progress / total_size)
+                            bar_main.update_progress(progress=progress / total_size)
                             last_update = time()
             except requests.HTTPError as e:
                 return False, f'HTTP {retrieve_binary.status_code}: {retrieve_binary.reason}'
@@ -318,19 +325,13 @@ class Updater:
                     return False, "Failed to download file."
                 else:
                     return True, ""
-
-        interface = UpdaterInterface(
-            'Software Update',
-            'Software Update',
-            Tk
-        )
         
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            future = executor.submit(update, interface)
+            future = executor.submit(update)
             while future.running():
-                interface.poll()
+                pw.root.update()
 
-            interface.destroy()
+            pw.root.destroy()
             return future.result()
 
 
