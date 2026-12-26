@@ -14,7 +14,6 @@ pyinstaller ^
     --windowed ^
     --onedir ^
     --noupx ^
-    --clean ^
     --noconfirm ^
     --name %name% ^
     --icon %icon% ^
