@@ -115,9 +115,10 @@ class Result:
         self.result = result
 
 class ModParser:
-    def __init__(self, zip_path: str, base_path: str):
+    def __init__(self, zip_path: str, base_path: str, sha_1: str):
         self.zip_path: str = zip_path # readable extracted file path
         self.base_path: str = base_path
+        self.sha_1: str = sha_1
 
     def parse(self) -> ModDefinition:
         neoforge_base_path: str = os.path.join(self.zip_path, "META-INF")
@@ -142,12 +143,14 @@ class ModParser:
                 internal_mod_id='!UNKNOWN:' + uuid.uuid1().hex,
                 mod_id=''
             )
-        
-        with open(self.base_path, "rb") as file:
-            result.sha1_hash = hashlib.file_digest(file, "sha1").hexdigest()
-            result.sha512_hash = hashlib.file_digest(file, "sha512").hexdigest()
-            
 
+        result.sha1_hash = self.sha_1
+        result.sha512_hash = ''
+        
+        # with open(self.base_path, "rb") as file:
+        #     result.sha1_hash = hashlib.file_digest(file, "sha1").hexdigest()
+        #     result.sha512_hash = hashlib.file_digest(file, "sha512").hexdigest()
+        
         result.file_name = os.path.basename(self.base_path)
 
         return result
@@ -219,7 +222,7 @@ class Synchroniser:
         try:
             defs_status, defs = self.generate_definitions()
         except Exception as e:
-            # raise e
+            raise e
             print(exception_to_string(e))
             return dialogs.show_error('Failed to generate mod definitions: ' + exception_to_string(e))
 
@@ -334,15 +337,23 @@ class Synchroniser:
             ))
 
             for mod in mod_paths:
+                with open(mod, "rb") as file:
+                    sha_1: str = hashlib.file_digest(file, "sha1").hexdigest()
+
                 with tempfile.TemporaryDirectory() as tempdir:
                     try:
+                        # with zipfile.ZipFile(mod) as zip:
+                        #     zip.extractall(tempdir)
                         with zipfile.ZipFile(mod) as zip:
-                            zip.extractall(tempdir)
+                            for f in zip.namelist():
+                                if f.startswith("META-INF/"):
+                                    print(f)
+                                    zip.extract(f, tempdir)
                     except zipfile.BadZipFile:
                         continue
 
                     try:
-                        parsed = ModParser(tempdir, mod).parse()
+                        parsed = ModParser(tempdir, mod, sha_1).parse()
                     except Exception as e:
                         dialogs.show_error(f"Error whilst parsing file {mod}: {exception_to_string(e)}")
                         raise e
