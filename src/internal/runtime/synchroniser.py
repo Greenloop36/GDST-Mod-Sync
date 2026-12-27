@@ -219,7 +219,7 @@ class Synchroniser:
         try:
             defs_status, defs = self.generate_definitions()
         except Exception as e:
-            raise e
+            # raise e
             print(exception_to_string(e))
             return dialogs.show_error('Failed to generate mod definitions: ' + exception_to_string(e))
 
