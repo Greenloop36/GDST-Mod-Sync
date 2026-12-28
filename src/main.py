@@ -21,10 +21,8 @@ def void() -> None:
 # Project
 
 
-
-
-# Runtime
-if __name__ == "__main__":
+def main():
+    print("Running!")
     instance = app.App(__file__)
     instance.ui.root.update()
 
@@ -32,4 +30,19 @@ if __name__ == "__main__":
         dialogs.Messagebox.show_info(f"Software update complete.\nYou are now running version {instance.project_version} of {instance.project['project_information']['name']}.", "Software Update")
 
     instance.ui.root.mainloop()
-    instance.quit()
+    instance.quit(instance.exit_code, instance.exit_code == -1)
+
+    return instance.exit_code
+
+# Runtime
+if __name__ == "__main__":
+    while True:
+        exit_code: int = main()
+        print(exit_code)
+
+        if exit_code == 0:
+            break
+        elif exit_code == -1:
+            continue
+        else:
+            break
