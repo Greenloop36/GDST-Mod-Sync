@@ -15,6 +15,7 @@ from .instance_finder import InstanceFinder
 class App:
     def __init__(self, cwd: str):
         # Project Properties
+        self.exit_code: int = 0
 
         ## Project Data
         self.FileSystem = file_system.FileSystem(cwd)
@@ -40,8 +41,10 @@ class App:
         self.menu_file = ttk.Menu(self.menubar)
         self.menu_file.add_command(label="Software Update", command=self.software_update)
         self.menu_file.add_command(label="Reset mod definitions", command=self.reset_mod_defs)
+        self.menu_file.add_command(label="Reset user settings", command=self.reset_settings)
         self.menu_file.add_separator()
         self.menu_file.add_command(label=f"Information...", command=self.information)
+        self.menu_file.add_command(label="Reload", command=self.restart)
         self.menu_file.add_command(label="Quit", command=self.quit)
 
         self.menubar.add_cascade(label="File", menu=self.menu_file)
@@ -115,6 +118,23 @@ class App:
         # Apply settings
         self.var_destination.set(self.settings.get_setting("destination_dir"))
 
+        if self.var_destination.get() == "":
+            self.onboarding()
+
+    def onboarding(self):
+        version: str = self.project["repository"]["distribution"]["current_version"]
+        name: str = self.project["project_information"]["name"]
+
+        if dialogs.Messagebox.yesno(
+            message=(
+                f"Welcome to version {version} of {name}!\n\n"
+                "This software will sync (add, remove, and update) all active server mods to a directory of your choice.\n"
+                "You currently don't have a mods folder set. Do you want to use the instance finder wizard to quickly set-up your mods folder?"
+                # "Please note: This version is only compatible with mods for NeoForge."
+            )
+        ) == 'Yes':
+            self.find_instance()
+
     def find_instance(self):
         def on_confirm(_, instance):
             dir: str = InstanceFinder.get_mod_dir(instance)
@@ -126,6 +146,18 @@ class App:
             return 0
 
         InstanceFinder.main_logic(on_confirm)
+
+    def reset_settings(self):
+        if dialogs.Messagebox.yesno(
+            message=(
+                'Are you sure that you want to reset your settings? This action is irreversible!\n'
+                'The software will restart if you choose to reset.'
+            )
+        ) == 'Yes':
+            self.settings.set_setting("destination_dir", '')
+            dialogs.Messagebox.show_info("Settings reset.\nThe software will now restart.")
+            # sys.exit(0)
+            self.restart(True)
 
     def reset_mod_defs(self):
         try:
@@ -175,6 +207,18 @@ class App:
             print("bad dir", destination)
             dialogs.Messagebox.show_error("Cannot sync: invalid destination directory", "Error", alert=True)
             return
+
+        if '.minecraft' in destination:
+            if dialogs.Messagebox.yesno(
+                message=(
+                    "WARNING: You are using the vanilla Minecraft launcher, which this software is not intended to be used with.\n"
+                    "This may result in unexpected behaviour. If you have not synced before, please move all of your current mods into a different folder before continuing\n\n"
+                    "We recommend using \"Prism Launcher\", as it is easy to setup, use, and is compatible with this software. "
+                    "The developer of this software is not responsible for any adverse affects caused by syncing to the vanilla Minecraft folder.\n\n"
+                    "Do you wish to continue?"
+                )
+            ) != "Yes": return
+                
 
         repository_name: str = self.config['sync_location']
 
@@ -256,11 +300,17 @@ class App:
 
             return dialogs.Messagebox.show_warning(result, "Problems detected")
 
-    def quit(self):
-        self.update_config()
+    def quit(self, exit_code: int = 0, skip_save: bool = False):
+        if not skip_save:
+            self.update_config()
+        
+        self.exit_code: int = exit_code
 
         try: self.ui.root.destroy()
         except: pass
+
+    def restart(self, skip_save: bool = False):
+        self.quit(-1, skip_save)
     
     def software_update(self):
         update_available, new_version = self.updater.is_update_available(self.project_version)
