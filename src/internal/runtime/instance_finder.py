@@ -6,40 +6,25 @@ import pathlib
 import os
 import configparser, json
 import time
+from ttkbootstrap.dialogs import Messagebox as dialogs
+from collections.abc import Callable
 
 from datetime import datetime
 from typing import Literal
+
+from .common.finder_types import *
+from .user_interface import instance_finder as ui
 
 VANILLA_CLIENT_DIR: str = 'AppData/Roaming/.minecraft'
 PRISM_INSTANCES_DIR: str = 'AppData/Roaming/PrismLauncher/instances'
 CURSEFORGE_INSTANCES_DIR: str = 'curseforge/minecraft/Instances'
 
-ClientName = Literal['vanilla', 'prism', 'curseforge']
 
-class Client:
-    def __init__(self, name: ClientName, dir: str):
-        self.name: ClientName = name
-        self.dir = dir
-
-class Instance:
-    def __init__(self, dir: str, name: str, last_played: int, loader: str):
-        self.dir: str = dir
-        self.name: str = name
-        self.last_played: int = last_played
-        self.loader: str = loader
-
-    def format_last_played(self) -> str:
-        if self.last_played == -1:
-            return 'Never'
-        else:
-            return datetime.fromtimestamp(self.last_played).strftime("%Y-%m-%d %H:%M:%S")
-
-    def get_mod_path(self) -> str:
-        return os.path.join(self.dir, 'mods')
 
 class InstanceParser:
-    def __init__(self, dir: str):
-        self.dir: str = dir
+    def __init__(self, client: Client):
+        self.dir: str = client.dir
+        self.client: Client = client
 
 class PrismParser(InstanceParser):
     def parse(self) -> list[Instance]:
@@ -90,10 +75,11 @@ class PrismParser(InstanceParser):
                     loader = f'{loader_name} {mc_version}'
             
             instances.append(Instance(
-                dir=self.dir,
+                dir=path,
                 name=name,
                 last_played=last_played,
-                loader=loader
+                loader=loader,
+                client=self.client
             ))
 
         return instances
@@ -139,10 +125,11 @@ class CurseForgeParser(InstanceParser):
                         break
 
                 instances.append(Instance(
-                    dir=self.dir,
+                    dir=path,
                     name=name,
                     last_played=last_played,
-                    loader=f'{base_version} ({loader})'
+                    loader=f'{base_version} ({loader})',
+                    client=self.client
                 ))
 
         return instances
@@ -150,6 +137,62 @@ class CurseForgeParser(InstanceParser):
 class InstanceFinder:
     def __init__(self):
         pass
+
+    @staticmethod
+    def main_logic(on_confirm: Callable[[ui.FinderTopLevel, Instance], int]) -> str | None:
+        finder = InstanceFinder()
+        try:
+            client_list = finder.get_available_clients()
+        except Exception as e:
+            dialogs.show_error("Failed to get client list.")
+            return
+
+        try:
+            selected_client: Client = ui.ClientSelector.show_dialog(client_list)
+            if not selected_client: return
+        except Exception as e:
+            raise e
+            dialogs.show_error("Unexpected error.")
+            return
+
+        if selected_client.name == 'vanilla':
+            if dialogs.yesno(
+                message=(
+                    "It is not recommended to use vanilla Minecraft as your launcher as this may cause issues if you have multiple modpacks installed.\n"
+                    "If you continue, then this may result in unwanted or unexpected changes to your mods folder.\n\n"
+                    "Do you wish to proceed?"
+                    )
+            ) == 'Yes':
+                on_confirm(None, finder.vanilla_instance(selected_client))
+            
+            return
+
+        try:
+            instance_list = finder.get_instance_list(selected_client)
+        except Exception as e:
+            dialogs.show_error("Failed to get instance list.")
+            return
+        
+        try:
+            finder = ui.FinderTopLevel()
+            finder.bind_to_confirm(on_confirm)
+            finder.set_table(instance_list)
+
+            # finder.bind_to_select(on_select)
+        except Exception as e:
+            dialogs.show_error("Failed to display instance list.")
+            finder.root.destroy()
+            raise e
+            return
+
+    @staticmethod
+    def get_mod_dir(instance: Instance) -> str:
+        match (instance.client.name):
+            case 'prism':
+                return os.path.join(instance.dir, 'minecraft', 'mods')
+            case 'curseforge' | 'vanilla':
+                return os.path.join(instance.dir, 'mods')
+
 
     @staticmethod
     def get_available_clients() -> list[Client]:
@@ -182,11 +225,21 @@ class InstanceFinder:
     @staticmethod
     def get_instance_list(client: Client) -> list[Instance]:
         if client.name == 'prism':
-            return PrismParser(client.dir).parse()
+            return PrismParser(client).parse()
         elif client.name == 'curseforge':
-            return CurseForgeParser(client.dir).parse()
+            return CurseForgeParser(client).parse()
         else:
             return []
+
+    @staticmethod
+    def vanilla_instance(client: Client) -> Instance:
+        return Instance(
+            client.dir,
+            'Vanilla Minecraft',
+            last_played=-1,
+            loader='Vanilla',
+            client=client
+        )
 
 # Add CurseForge support
 # then connect ts to ui
