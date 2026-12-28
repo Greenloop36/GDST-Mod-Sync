@@ -106,8 +106,8 @@ class App:
 
         # Check for updates
         # can_update: bool = self.check_for_updates()
-        if 'NO_UPDATE_CHECK' in os.environ and not os.environ['NO_UPDATE_CHECK']:
-            self.check_for_updates()
+        # if 'NO_UPDATE_CHECK' in os.environ and not os.environ['NO_UPDATE_CHECK']:
+        self.check_for_updates()
 
         # if can_update:
         #     try:
