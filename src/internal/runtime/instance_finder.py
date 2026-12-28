@@ -12,7 +12,7 @@ from typing import Literal
 
 VANILLA_CLIENT_DIR: str = 'AppData/Roaming/.minecraft'
 PRISM_INSTANCES_DIR: str = 'AppData/Roaming/PrismLauncher/instances'
-CURSEFORGE_INSTANCES_DIR: str = '?curseforge_placeholder'
+CURSEFORGE_INSTANCES_DIR: str = 'curseforge/minecraft/Instances'
 
 ClientName = Literal['vanilla', 'prism', 'curseforge']
 
@@ -34,12 +34,15 @@ class Instance:
         else:
             return datetime.fromtimestamp(self.last_played).strftime("%Y-%m-%d %H:%M:%S")
 
+    def get_mod_path(self) -> str:
+        return os.path.join(self.dir, 'mods')
+
 class InstanceParser:
     def __init__(self, dir: str):
         self.dir: str = dir
 
 class PrismParser(InstanceParser):
-    def parse(self):
+    def parse(self) -> list[Instance]:
         dirs = os.listdir(self.dir)
         instances: list[Instance] = []
 
@@ -95,6 +98,54 @@ class PrismParser(InstanceParser):
 
         return instances
 
+class CurseForgeParser(InstanceParser):
+    def parse(self) -> list[Instance]:
+        dirs = os.listdir(self.dir)
+        instances: list[Instance] = []
+
+        for d in dirs:
+            path = os.path.join(self.dir, d)
+            if not os.path.isdir(path): continue
+
+            minecraft_instance = os.path.join(path, 'minecraftinstance.json')
+            if not os.path.exists(minecraft_instance): continue
+            # name: str = None
+            # base_version: str = None
+            # loader: str = None
+
+            with open(minecraft_instance, "r", encoding='utf-8') as file:
+                data: dict[str, dict[str, any]] = json.load(file)
+
+                name: str = data.get('name', '<Unknown Instance>')
+                base_version: str = data.get('gameVersion', '<Unknown Minecraft Version>')
+                manifest: dict = data.get('manifest', [])
+                last_played: str = data.get('lastPlayed', None)
+
+                if not manifest: continue
+
+                if last_played and last_played == '0001-01-01T00:00:00':
+                    last_played: int = -1
+                elif last_played:
+                    last_played: int = datetime.fromisoformat(last_played).timestamp()
+                else:
+                    last_played: int = -1
+
+                if not 'minecraft' in manifest: continue
+                loader: str = '<Unknown Modloader>'
+
+                for m in manifest['minecraft']['modLoaders']:
+                    if m.get('primary', False) == True:
+                        loader = m['id']
+                        break
+
+                instances.append(Instance(
+                    dir=self.dir,
+                    name=name,
+                    last_played=last_played,
+                    loader=f'{base_version} ({loader})'
+                ))
+
+        return instances
 
 class InstanceFinder:
     def __init__(self):
@@ -132,6 +183,8 @@ class InstanceFinder:
     def get_instance_list(client: Client) -> list[Instance]:
         if client.name == 'prism':
             return PrismParser(client.dir).parse()
+        elif client.name == 'curseforge':
+            return CurseForgeParser(client.dir).parse()
         else:
             return []
 
@@ -143,7 +196,7 @@ if __name__ == "__main__":
     x = InstanceFinder().get_available_clients()
 
     for c in x:
-        print(c.name, c.dir)
+        print("\n", c.name, c.dir)
         for i in InstanceFinder.get_instance_list(c):
             # print(i.name, i.last_played, i.loader)
             print(f'Instance "{i.name}", running {i.loader}: Last played {i.format_last_played()}')
