@@ -38,9 +38,11 @@ class PathBox:
         self.button_browse = ttk.Button(self.frame, text="Browse", bootstyle="secondary", command=self.browse)
         self.button_browse.grid(row=0, column=2, padx=(0, padding), sticky="w")
 
+        self.button_find = ttk.Button(self.frame, text='Find Instance', bootstyle='secondary').grid(row=0, column=3, padx=(0, padding), sticky='w')
+
         if help_text:
             self.button_help = ttk.Button(self.frame, text="?", bootstyle="secondary", command=self.help)
-            self.button_help.grid(row=0, column=3, padx=(0, padding), sticky="w")
+            self.button_help.grid(row=0, column=4, padx=(0, padding), sticky="w")
     
     def help(self):
         dialogs.Messagebox.show_info(
