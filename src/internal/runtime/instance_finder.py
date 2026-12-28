@@ -60,7 +60,12 @@ class PrismParser(InstanceParser):
                 cfg.read_file(file)
 
                 name = cfg['General'].get('name', '<Unknown Instance>')
-                last_played = cfg['General'].get('lastLaunchTime', -1)
+                last_played = cfg['General'].get('lastLaunchTime', None)
+
+                if last_played == None:
+                    last_played = -1
+                else:
+                    last_played = int(last_played) / 1000.0
 
             if os.path.exists(pack_metadata):
                 with open(pack_metadata, "r") as file:
@@ -140,6 +145,7 @@ if __name__ == "__main__":
     for c in x:
         print(c.name, c.dir)
         for i in InstanceFinder.get_instance_list(c):
-            print(i.name, i.last_played, i.loader)
+            # print(i.name, i.last_played, i.loader)
+            print(f'Instance "{i.name}", running {i.loader}: Last played {i.format_last_played()}')
 
     
