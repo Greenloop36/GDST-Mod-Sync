@@ -147,11 +147,15 @@ class InstanceFinder:
             dialogs.show_error("Failed to get client list.")
             return
 
+        if len(client_list) == 0:
+            dialogs.show_error("The software could not find any valid clients on your system.")
+            return
+
         try:
             selected_client: Client = ui.ClientSelector.show_dialog(client_list)
             if not selected_client: return
         except Exception as e:
-            raise e
+            # raise e
             dialogs.show_error("Unexpected error.")
             return
 
@@ -172,6 +176,10 @@ class InstanceFinder:
         except Exception as e:
             dialogs.show_error("Failed to get instance list.")
             return
+
+        if len(instance_list) == 0:
+            dialogs.show_error("The software could not find any valid instances for this client.")
+            return
         
         try:
             finder = ui.FinderTopLevel()
@@ -182,7 +190,7 @@ class InstanceFinder:
         except Exception as e:
             dialogs.show_error("Failed to display instance list.")
             finder.root.destroy()
-            raise e
+            # raise e
             return
 
     @staticmethod
