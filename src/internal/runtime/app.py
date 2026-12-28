@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from .synchroniser import Synchroniser
+from .instance_finder import InstanceFinder
 
 class App:
     def __init__(self, cwd: str):
@@ -95,6 +96,9 @@ class App:
         self.button_sync = ttk.Button(self.container_main_buttons, text="Start Analysis", bootstyle="primary", command=self.sync)
         self.button_sync.grid(sticky="e", padx=15, row=0, column=1)
 
+        ### button: Find Instance
+        self.entry_destination.button_find.configure(command=self.find_instance)
+
         self.ui.root.update()
 
         # Check for updates
@@ -110,6 +114,18 @@ class App:
 
         # Apply settings
         self.var_destination.set(self.settings.get_setting("destination_dir"))
+
+    def find_instance(self):
+        def on_confirm(_, instance):
+            dir: str = InstanceFinder.get_mod_dir(instance)
+            self.settings.set_setting("destination_dir", dir)
+            # self.entry_destination._str_var.set(dir)
+            self.var_destination.set(dir)
+
+            dialogs.Messagebox.show_info("Directory updated.")
+            return 0
+
+        InstanceFinder.main_logic(on_confirm)
 
     def reset_mod_defs(self):
         try:
@@ -156,6 +172,7 @@ class App:
         destination: str = self.var_destination.get() or ""
 
         if not os.path.exists(destination):
+            print("bad dir", destination)
             dialogs.Messagebox.show_error("Cannot sync: invalid destination directory", "Error", alert=True)
             return
 
