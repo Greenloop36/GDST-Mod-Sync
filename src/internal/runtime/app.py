@@ -145,7 +145,7 @@ class App:
             dialogs.Messagebox.show_info("Directory updated.")
             return 0
 
-        InstanceFinder.main_logic(on_confirm)
+        InstanceFinder.main_logic(on_confirm, self.ui.root)
 
     def reset_settings(self):
         if dialogs.Messagebox.yesno(

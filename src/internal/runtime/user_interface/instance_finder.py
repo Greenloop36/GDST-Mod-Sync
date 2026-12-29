@@ -17,7 +17,7 @@ class InstanceConfirmButton:
         self.button = ttk.Button(
             master=parent,
             text='',
-            bootstyle='primary'
+            bootstyle='primary',
         ).pack(
             side='right'
         )
@@ -47,8 +47,8 @@ class ControlButtons:
         self.button_start = InstanceConfirmButton(self.container)
 
 class FinderTopLevel:
-    def __init__(self):
-        self.root = ttk.Toplevel('Instance Finder')
+    def __init__(self, master: ttk.Window):
+        self.root = ttk.Toplevel('Instance Finder', transient=master)
         self.root.grab_set()
         self.selected_instance: Instance = None
 
@@ -138,10 +138,10 @@ class FinderTopLevel:
 
 
 class ClientSelector:
-    def __init__(self, clients: list[Client]):
+    def __init__(self, clients: list[Client], master: ttk.Window):
         self.clients = clients
 
-        self.root = ttk.Toplevel('Client Selector')
+        self.root = ttk.Toplevel('Client Selector', transient=master)
         self.root.resizable(False, False)
         self.root.grab_set()
         self.root.focus()
@@ -211,8 +211,8 @@ class ClientSelector:
         self.root.destroy()
 
     @staticmethod
-    def show_dialog(clients: list[Client]) -> Client | None:
-        window = ClientSelector(clients)
+    def show_dialog(clients: list[Client], master: ttk.Window) -> Client | None:
+        window = ClientSelector(clients, master)
         # window.root.mainloop()
         window.root.wait_window(window.root)
 

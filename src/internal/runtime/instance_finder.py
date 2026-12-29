@@ -139,7 +139,7 @@ class InstanceFinder:
         pass
 
     @staticmethod
-    def main_logic(on_confirm: Callable[[ui.FinderTopLevel, Instance], int]) -> str | None:
+    def main_logic(on_confirm: Callable[[ui.FinderTopLevel, Instance], int], master) -> None:
         finder = InstanceFinder()
         try:
             client_list = finder.get_available_clients()
@@ -152,10 +152,10 @@ class InstanceFinder:
             return
 
         try:
-            selected_client: Client = ui.ClientSelector.show_dialog(client_list)
+            selected_client: Client = ui.ClientSelector.show_dialog(client_list, master)
             if not selected_client: return
         except Exception as e:
-            # raise e
+            raise e
             dialogs.show_error("Unexpected error.")
             return
 
@@ -182,7 +182,7 @@ class InstanceFinder:
             return
         
         try:
-            finder = ui.FinderTopLevel()
+            finder = ui.FinderTopLevel(master)
             finder.bind_to_confirm(on_confirm)
             finder.set_table(instance_list)
 
