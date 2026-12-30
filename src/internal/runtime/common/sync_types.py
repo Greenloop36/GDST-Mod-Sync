@@ -16,7 +16,9 @@ class ModDefinition:
             file_name: str = None,
             sha512_hash: str = None,
             sha1_hash: str = None,
-            mod_id: str = None
+            mod_id: str = None,
+            source: Literal['modrinth', 'curseforge'] = None,
+            version_id: str = None
         ):
         self.name = name
         self.version = version
@@ -25,6 +27,8 @@ class ModDefinition:
         self.sha1_hash = sha1_hash
         self.mod_id = mod_id
         self.internal_mod_id = internal_mod_id
+        self.source: Literal['modrinth', 'curseforge'] = source
+        self.version_id = version_id
 
     def to_dict(self) -> dict:
         return {
@@ -58,5 +62,7 @@ class ModDefinition:
             sha1_hash=d['hash'],
             file_name=file_name,
             mod_id=d['mod_id'],
-            internal_mod_id=d['internal_mod_id']
+            internal_mod_id=d['internal_mod_id'],
+            source=d['source'],
+            version_id=d['version_id']
         )
