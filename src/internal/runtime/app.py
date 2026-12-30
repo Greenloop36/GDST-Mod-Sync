@@ -182,6 +182,8 @@ class App:
                 "Software Update"
             )
 
+            self.software_update()
+
         return update_available
 
     def reveal_console(self):
