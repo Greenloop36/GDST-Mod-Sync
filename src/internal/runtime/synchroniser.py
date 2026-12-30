@@ -514,7 +514,7 @@ class Synchroniser:
                     #         SyncAction(ModDefinition.from_local_dict(local_mod), 'repair')
                     #     )
 
-            if not local_found:
+            if not local_found and server_mod['status'] == 'active':
                 actions.append(
                     SyncAction(ModDefinition.from_server_dict(server_mod), 'add')
                 )
