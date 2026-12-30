@@ -13,6 +13,7 @@ import hashlib
 import time
 import base64
 import uuid
+import traceback
 import laptop_battery_status as lbs
 from typing import Literal
 
@@ -27,6 +28,7 @@ from .common.sync_types import SyncAction, ModDefinition
 # Constants
 MODRINTH_REQUESTS_PER_MINUTE: int = 275 # Max 300
 MOD_DEFS_FILE: str = "mod_sync.json"
+CURSEFORGE_API_KEY: str = "$2a$10$bL4bIL5pUWqfcO7KQtnMReakwtfHbNKh6v1uTpKlzhwoueEJQnPnm" # https://cf.polymc.org/api
 
 # Functions
 def request_ratelimit() -> None:
@@ -104,6 +106,52 @@ def modrinth_get_version_url(mod: ModDefinition) -> str:
     file = version.json()['files'][0]
 
     return file['url'], file['filename']
+
+def curseforge_file_info(mod: ModDefinition) -> dict:
+    info_request: requests.Response = requests.get(
+                url=f'https://api.curseforge.com/v1/mods/{mod.mod_id}/files/{mod.version_id}',
+                headers={
+                    'x-api-key': CURSEFORGE_API_KEY
+                }
+            )
+    
+    info_request.raise_for_status()
+    info_json: dict[str, dict[str, any]] = info_request.json()
+
+    return {
+        'url': info_json['data']['downloadUrl'],
+        'file_name': info_json['data']['fileName']
+    }
+
+def curseforge_download(url: str, path: str, bar: ActiveBar = None):
+    download: requests.Response = requests.get(
+        url=url,
+        headers={
+            'x-api-key': CURSEFORGE_API_KEY
+        },
+        stream=True
+    )
+
+    download.raise_for_status()
+
+    total_length: int = int(download.headers.get('content-length'), 0)
+    block_size: int = 1024
+    progress: int = 0
+    last_update: float = 0
+
+    if bar:
+        bar.update_progress(progress=0, max=1)
+
+    with open(path, "wb") as file:
+        for data in download.iter_content(block_size):
+            file.write(data)
+            progress += len(data)
+
+            if bar and (time.time() - last_update) >= .05:
+                last_update = time.time()
+                bar.update_progress(progress=(progress / total_length))
+
+
 
 def debug_action(a: SyncAction):
     print(f'{a.action} {a.mod.name} ({a.mod.version})')
@@ -222,7 +270,7 @@ class Synchroniser:
         try:
             defs_status, defs = self.generate_definitions()
         except Exception as e:
-            raise e
+            # raise e
             print(exception_to_string(e))
             return dialogs.show_error('Failed to generate mod definitions: ' + exception_to_string(e))
 
@@ -251,8 +299,9 @@ class Synchroniser:
             try:
                 run_status = self.perform_actions(actions)
             except Exception as e:
-                raise e
+                # raise e
                 ui.root.destroy()
+                print(traceback.format_exc())
                 return dialogs.show_error('Failed to run actions: ' + exception_to_string(e))
 
             if run_status == 0:
@@ -517,17 +566,32 @@ class Synchroniser:
                 match a.action:
                     case 'add' | 'repair' | 'update':
                         try:
-                            url, filename = modrinth_get_version_url(a.mod)
+                            match a.mod.source:
+                                case 'modrinth':
+                                    url, filename = modrinth_get_version_url(a.mod)
 
-                            download_name: str = a.mod.file_name
-                            if not a.mod.file_name:
-                                download_name = filename
+                                    download_name: str = a.mod.file_name
+                                    if not a.mod.file_name:
+                                        download_name = filename
 
-                            modrinth_download(
-                                url=url,
-                                path=os.path.join(self.path, download_name),
-                                bar=bar_task
-                            )
+                                    modrinth_download(
+                                        url=url,
+                                        path=os.path.join(self.path, download_name),
+                                        bar=bar_task
+                                    )
+                                case 'curseforge':
+                                    file_info = curseforge_file_info(a.mod)
+
+                                    download_name: str = a.mod.file_name
+                                    if not download_name:
+                                        download_name = file_info['file_name']
+                                    
+                                    curseforge_download(
+                                        url=file_info['url'],
+                                        path=os.path.join(self.path, download_name),
+                                        bar=bar_task
+                                    )
+
                         except requests.HTTPError as e:
                             dialogs.show_error(
                                 f'Failed downloading {a.mod.name}: HTTP {e.response.status_code} ({e.response.reason})'
